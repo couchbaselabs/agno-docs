@@ -4,6 +4,15 @@ sidebarTitle: Overview
 description: Use Couchbase as a vector database for your Knowledge Base.
 ---
 
+Couchbase supports two vector search strategies:
+
+| Strategy | Class | Server Version | How It Works |
+|----------|-------|----------------|--------------|
+| **FTS** (Full Text Search) | `CouchbaseSearch` | 7.0+ | Uses FTS indexes with the Search API |
+| **GSI** (General Secondary Index) | `CouchbaseQuery` | **8.0+** | Uses SQL++ with `VECTOR_DISTANCE` / `APPROX_VECTOR_DISTANCE` functions |
+
+Use `CouchbaseSearch` for Couchbase 7.x deployments. Use `CouchbaseQuery` for Couchbase 8.0+ to leverage GSI-based vector search with richer filtering and no manual index management.
+
 ## Setup
 
 ### Local Setup (Docker)
@@ -22,6 +31,10 @@ docker run -d --name couchbase-server \
 1. Access the Couchbase UI at: http://localhost:8091
 2. Login with username: `Administrator` and password: `password`
 3. Create a bucket named `recipe_bucket`, a scope `recipe_scope`, and a collection `recipes`
+
+<Note>
+  For `CouchbaseQuery` (GSI), you need Couchbase Server **8.0+**. Check your server version at http://localhost:8091.
+</Note>
 
 ### Managed Setup (Capella)
 
@@ -47,7 +60,7 @@ For Capella, set `COUCHBASE_CONNECTION_STRING` to your Capella connection string
 uv pip install couchbase
 ```
 
-## Example
+## CouchbaseSearch (FTS) Example
 
 ```python agent_with_knowledge.py
 import os
@@ -101,68 +114,58 @@ agent = Agent(knowledge=knowledge_base)
 agent.print_response("How to make Thai curry?", markdown=True)
 ```
 
-<Card title="Async Support ⚡">
+## CouchbaseQuery (GSI) Example
+
+Requires Couchbase Server 8.0+. No FTS index setup needed.
+
+```python agent_with_gsi_knowledge.py
+import os
+from agno.agent import Agent
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.knowledge.knowledge import Knowledge
+from agno.vectordb.couchbase import CouchbaseQuery
+from couchbase.options import ClusterOptions, KnownConfigProfiles
+from couchbase.auth import PasswordAuthenticator
+
+username = os.getenv("COUCHBASE_USER")
+password = os.getenv("COUCHBASE_PASSWORD")
+connection_string = os.getenv("COUCHBASE_CONNECTION_STRING")
+
+auth = PasswordAuthenticator(username, password)
+cluster_options = ClusterOptions(auth)
+cluster_options.apply_profile(KnownConfigProfiles.WanDevelopment)
+
+knowledge_base = Knowledge(
+    vector_db=CouchbaseQuery(
+        bucket_name="recipe_bucket",
+        scope_name="recipe_scope",
+        collection_name="recipes",
+        couchbase_connection_string=connection_string,
+        cluster_options=cluster_options,
+        search_type="ANN",       # "ANN" (approximate) or "KNN" (exact)
+        similarity="COSINE",     # "COSINE", "DOT", "L2", "EUCLIDEAN", etc.
+        n_probes=10,             # Tuning for ANN recall vs latency
+        embedder=OpenAIEmbedder(dimensions=1536),
+        overwrite=True,
+    ),
+)
+
+knowledge_base.insert(
+    url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf"
+)
+
+agent = Agent(knowledge=knowledge_base, search_knowledge=True)
+agent.print_response("How to make Thai curry?", markdown=True)
+```
+
+<Card title="Async Support">
   <div className="mt-2">
     <p>
-      Couchbase also supports asynchronous operations, enabling concurrency and leading to better performance.
+      Both <code>CouchbaseSearch</code> and <code>CouchbaseQuery</code> support asynchronous operations.
+      See the usage pages for async examples.
     </p>
-
-    ```python async_couchbase.py
-    import asyncio
-    import os
-    import time
-    from agno.agent import Agent
-    from agno.knowledge.embedder.openai import OpenAIEmbedder
-    from agno.knowledge.knowledge import Knowledge
-    from agno.vectordb.couchbase import CouchbaseSearch
-    from couchbase.options import ClusterOptions, KnownConfigProfiles
-    from couchbase.auth import PasswordAuthenticator
-    from couchbase.management.search import SearchIndex
-
-    # Couchbase connection settings
-    username = os.getenv("COUCHBASE_USER")
-    password = os.getenv("COUCHBASE_PASSWORD")
-    connection_string = os.getenv("COUCHBASE_CONNECTION_STRING")
-
-    # Create cluster options with authentication
-    auth = PasswordAuthenticator(username, password)
-    cluster_options = ClusterOptions(auth)
-    cluster_options.apply_profile(KnownConfigProfiles.WanDevelopment)
-
-    knowledge_base = Knowledge(
-        vector_db=CouchbaseSearch(
-            bucket_name="recipe_bucket",
-            scope_name="recipe_scope",
-            collection_name="recipes",
-            couchbase_connection_string=connection_string,
-            cluster_options=cluster_options,
-            search_index="vector_search_fts_index",
-            embedder=OpenAIEmbedder(
-                id="text-embedding-3-large",
-                dimensions=3072,
-                api_key=os.getenv("OPENAI_API_KEY")
-            ),
-            wait_until_index_ready=60,
-            overwrite=True
-        ),
-    )
-
-    # Create and use the agent
-    agent = Agent(knowledge=knowledge_base)
-
-    async def run_agent():
-        await knowledge_base.ainsert(
-          url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf",
-        )
-        time.sleep(5)  # Wait for the vector index to sync with KV
-        await agent.aprint_response("How to make Thai curry?", markdown=True)
-
-    if __name__ == "__main__":
-        asyncio.run(run_agent())
-    ```
-
     <Tip className="mt-4">
-      Use <code>aload()</code> and <code>aprint_response()</code> methods with <code>asyncio.run()</code> for non-blocking operations in high-throughput applications.
+      Use <code>ainsert()</code> and <code>aprint_response()</code> with <code>asyncio.run()</code> for non-blocking operations.
     </Tip>
   </div>
 </Card>
@@ -173,6 +176,21 @@ agent.print_response("How to make Thai curry?", markdown=True)
 
 Use `KnownConfigProfiles.WanDevelopment` for both local and cloud deployments to handle network latency and timeouts appropriately.
 
-## Couchbase Params
+### Choosing a Search Strategy
+
+| Consideration | CouchbaseSearch (FTS) | CouchbaseQuery (GSI) |
+|---------------|:---:|:---:|
+| Server 7.x compatibility | Yes | No |
+| Server 8.0+ | Yes | Yes |
+| Manual index management | Required | Not needed |
+| Metadata filtering | Dict-based | Dict + FilterExpr |
+| Search types | Single | ANN / KNN |
+| Similarity metrics | Configured in index | COSINE, DOT, L2, EUCLIDEAN, L2_SQUARED, EUCLIDEAN_SQUARED |
+
+## CouchbaseSearch Params
 
 <Snippet file="vectordb_couchbase_params.mdx" />
+
+## CouchbaseQuery Params
+
+<Snippet file="vectordb_couchbase_query_params.mdx" />
