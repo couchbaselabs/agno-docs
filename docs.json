@@ -768,10 +768,17 @@
                         "pages": [
                           "knowledge/vector-stores/couchbase/overview",
                           {
-                            "group": "Usage",
+                            "group": "CouchbaseSearch (FTS)",
                             "pages": [
                               "knowledge/vector-stores/couchbase/usage/couchbase-db",
                               "knowledge/vector-stores/couchbase/usage/async-couchbase-db"
+                            ]
+                          },
+                          {
+                            "group": "CouchbaseQuery (GSI)",
+                            "pages": [
+                              "knowledge/vector-stores/couchbase/usage/couchbase-query-db",
+                              "knowledge/vector-stores/couchbase/usage/async-couchbase-query-db"
                             ]
                           }
                         ]
@@ -3902,10 +3909,17 @@
                     "pages": [
                       "knowledge/vector-stores/couchbase/overview",
                       {
-                        "group": "Usage",
+                        "group": "CouchbaseSearch (FTS)",
                         "pages": [
                           "knowledge/vector-stores/couchbase/usage/couchbase-db",
                           "knowledge/vector-stores/couchbase/usage/async-couchbase-db"
+                        ]
+                      },
+                      {
+                        "group": "CouchbaseQuery (GSI)",
+                        "pages": [
+                          "knowledge/vector-stores/couchbase/usage/couchbase-query-db",
+                          "knowledge/vector-stores/couchbase/usage/async-couchbase-query-db"
                         ]
                       }
                     ]
@@ -5392,6 +5406,7 @@
                       "examples/knowledge/vector-db/chroma-db/chroma-db-hybrid-search",
                       "examples/knowledge/vector-db/clickhouse-db/clickhouse",
                       "examples/knowledge/vector-db/couchbase-db/couchbase-db",
+                      "examples/knowledge/vector-db/couchbase-db/couchbase-query-db",
                       "examples/knowledge/vector-db/lance-db/lance-db",
                       "examples/knowledge/vector-db/lance-db/lance-db-cloud",
                       "examples/knowledge/vector-db/lance-db/lance-db-hybrid-search",
@@ -6346,9 +6361,9 @@
                   {
                     "group": "Local Server",
                     "pages": [
-                    "examples/tools/mcp/local-server/overview",
-                    "examples/tools/mcp/local-server/client",
-                    "examples/tools/mcp/local-server/server"
+                      "examples/tools/mcp/local-server/overview",
+                      "examples/tools/mcp/local-server/client",
+                      "examples/tools/mcp/local-server/server"
                     ]
                   },
                   {

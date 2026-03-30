@@ -1,0 +1,15 @@
+| Parameter | Type | Description | Default |
+|-----------|------|-------------|---------|
+| `bucket_name` | `str` | Name of the Couchbase bucket | Required |
+| `scope_name` | `str` | Name of the scope within the bucket | Required |
+| `collection_name` | `str` | Name of the collection within the scope | Required |
+| `couchbase_connection_string` | `str` | Couchbase cluster connection string | Required |
+| `cluster_options` | `ClusterOptions` | Options for configuring the Couchbase cluster connection | Required |
+| `search_type` | `Union[QueryVectorSearchType, str]` | Search algorithm: `"ANN"` (approximate) or `"KNN"` (exact) | Required |
+| `similarity` | `Union[QueryVectorSearchSimilarity, str]` | Distance metric: `"COSINE"`, `"DOT"`, `"L2"`, `"EUCLIDEAN"`, `"L2_SQUARED"`, `"EUCLIDEAN_SQUARED"` | Required |
+| `n_probes` | `Optional[int]` | Number of probes for ANN search. Higher values improve recall at the cost of latency. Set to `None` for KNN. | Required |
+| `embedder` | `Embedder` | Embedder instance for generating embeddings | `OpenAIEmbedder()` |
+| `embedding_key` | `str` | Field name for storing embeddings in documents | `"embedding"` |
+| `metadata_key` | `str` | Field name for storing metadata in documents | `"metadata"` |
+| `overwrite` | `bool` | Whether to overwrite existing collection | `False` |
+| `batch_limit` | `int` | Maximum number of documents to process in a single batch | `500` |
